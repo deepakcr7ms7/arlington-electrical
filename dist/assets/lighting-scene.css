@@ -148,14 +148,14 @@ h2 { font-size: clamp(2rem, 4.2vw, 4.2rem); font-weight: 800; font-stretch: 112%
 .showcase-track { display: flex; flex-direction: column; height: 100%; transition: transform .6s cubic-bezier(.22, .9, .28, 1); }
 .showcase-track-title, .showcase-slide-copy { display: none; }
 .showcase-slide { position: relative; flex: 0 0 100%; min-height: 0; }
-.showcase-slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); user-select: none; -webkit-user-drag: none; }
+.showcase-slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; user-select: none; -webkit-user-drag: none; }
 .showcase-slide.is-contain img { inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); object-fit: contain; }
 .showcase-caption { grid-area: caption; margin-top: 22px; }
 .showcase-title { font-size: clamp(1.5rem, 2.5vw, 2.6rem); font-weight: 800; font-stretch: 110%; line-height: 1.06; letter-spacing: -.02em; }
 .showcase-description { max-width: 38ch; margin-top: 12px; color: var(--muted); font-size: clamp(1rem, 1.2vw, 1.1rem); line-height: 1.55; }
 .showcase-thumbs { grid-area: thumbs; display: flex; gap: 10px; margin-top: 18px; }
 .showcase-thumb { position: relative; flex: 0 0 calc((100% - 20px) / 3); aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 1.5px solid #ffffff26; border-radius: 10px; background: #0a1424; opacity: .62; transition: opacity .2s, border-color .2s; }
-.showcase-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); }
+.showcase-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .showcase-thumb:hover { opacity: 1; }
 .showcase-thumb:focus-visible { outline: 2px solid var(--amber-soft); outline-offset: 2px; }
 .showcase-thumb[aria-current] { border-color: var(--amber); opacity: 1; }
@@ -282,7 +282,7 @@ h2 { font-size: clamp(2rem, 4.2vw, 4.2rem); font-weight: 800; font-stretch: 112%
 .process { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: center; gap: clamp(30px, 6vw, 95px); }
 .process-photos { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); align-items: start; gap: clamp(8px, 1.4vw, 20px); }
 .process-photos figure + figure { margin-top: clamp(32px, 6vw, 92px); }
-.process-photos img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-sm); }
+.process-photos img { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; border-radius: var(--radius-sm); background: #dce3eb; }
 .process-photos figure:first-child img { aspect-ratio: auto; }
 .process-photos figcaption { margin-top: 10px; color: var(--muted); font-size: .85rem; }
 .process-copy h2 { margin-bottom: 8px; }
@@ -431,4 +431,13 @@ dialog::backdrop { background: #02060dcc; backdrop-filter: blur(5px); }
 .estimate-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
 .booking-inner input, .booking-inner textarea { box-sizing: border-box; width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
 .booking-inner textarea { resize: vertical; }
+.booking-inner button:disabled { opacity: .6; cursor: not-allowed; }
+.photo-expand { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; padding: 0 12px; border: 1px solid currentColor; border-radius: 6px; color: inherit; background: transparent; font-weight: 600; }
+#photo-viewer { position: fixed; width: min(96vw, 1200px); max-width: none; max-height: 94svh; padding: 52px 12px 12px; border: 0; border-radius: 12px; background: #08121f; color: white; }
+#photo-viewer::backdrop { background: #000c; }
+#photo-viewer img { width: 100%; max-height: calc(94svh - 64px); object-fit: contain; }
+.photo-close { position: absolute; right: 8px; top: 4px; }
+#estimate-challenge { margin-top: 16px; }
+#estimate-status[data-state="error"] { color: #a12626; }
+#estimate-status[data-state="success"] { color: #17643b; font-weight: 700; }
 @media (max-width: 480px) { .estimate-fields { grid-template-columns: 1fr; } }

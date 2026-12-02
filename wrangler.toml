@@ -1,0 +1,12 @@
+name = "arlington-estimate-preview"
+main = "worker/estimate.mjs"
+compatibility_date = "2026-12-02"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/api/estimate"]
+
+[vars]
+ESTIMATE_SMS_TO = "+16312630792"
+SMS_ENABLED = "false"

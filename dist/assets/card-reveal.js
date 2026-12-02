@@ -120,6 +120,7 @@ function initShowcase(root) {
   const slider = controls.querySelector('input[type="range"]');
   const thumbs = root.querySelector('.showcase-thumbs');
   const status = root.querySelector('[data-showcase-status]');
+  root.querySelector('[data-expand-project]').addEventListener('click', () => openPhoto(slides[index].querySelector('img')));
 
   let service = -1;
   let index = 0;
@@ -359,6 +360,24 @@ function initShowcase(root) {
   }
 }
 
+function openPhoto(source) {
+  const viewer = document.querySelector('#photo-viewer');
+  const image = viewer.querySelector('img');
+  image.src = source.currentSrc || source.src;
+  image.alt = source.alt;
+  viewer.showModal();
+}
+const viewer = document.querySelector('#photo-viewer');
+viewer.querySelector('.photo-close').addEventListener('click', () => viewer.close());
+viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+for (const figure of document.querySelectorAll('.process-photos figure')) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'photo-expand';
+  button.textContent = 'View full image';
+  button.addEventListener('click', () => openPhoto(figure.querySelector('img')));
+  figure.append(button);
+}
 const showcase = document.querySelector('[data-showcase]');
 if (showcase) initShowcase(showcase);
 
@@ -524,27 +543,80 @@ for (const button of document.querySelectorAll('[data-estimate]')) {
     service.value = button.dataset.estimate || service.options[0].value;
     updatePrep();
     booking.showModal();
+    prepareEstimate();
   });
 }
 service.addEventListener('change', updatePrep);
 
 
-document.querySelector('#estimate-form').addEventListener('submit', event => {
+const estimateForm = document.querySelector('#estimate-form');
+const estimateSubmit = estimateForm.querySelector('[type="submit"]');
+const estimateStatus = document.querySelector('#estimate-status');
+let widgetId, challengeToken = '', preparingEstimate = false, sendingEstimate = false;
+function setEstimateStatus(message, state = '') {
+  estimateStatus.textContent = message;
+  estimateStatus.dataset.state = state;
+}
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => { script.remove(); reject(new Error('Challenge unavailable')); };
+    document.head.append(script);
+  });
+}
+async function prepareEstimate() {
+  if (widgetId !== undefined || preparingEstimate) return;
+  preparingEstimate = true;
+  try {
+    const response = await fetch(estimateForm.dataset.endpoint);
+    if (!response.ok) throw new Error('Unavailable');
+    const {siteKey} = await response.json();
+    if (!siteKey) throw new Error('Unavailable');
+    await loadTurnstile();
+    widgetId = window.turnstile.render('#estimate-challenge', {
+      sitekey: siteKey,
+      action: 'estimate',
+      callback(token) {
+        challengeToken = token;
+        estimateSubmit.disabled = sendingEstimate;
+        if (!sendingEstimate && estimateStatus.dataset.state !== 'success' && estimateStatus.dataset.state !== 'error') setEstimateStatus('Ready to send.');
+      },
+      'expired-callback'() { challengeToken = ''; estimateSubmit.disabled = true; },
+      'error-callback'() { challengeToken = ''; estimateSubmit.disabled = true; setEstimateStatus('Security check unavailable. Please try again or call us.', 'error'); }
+    });
+  } catch {
+    setEstimateStatus('Online submission is unavailable. Please call 631-263-0792 or reopen the form to try again.', 'error');
+  } finally { preparingEstimate = false; }
+}
+
+estimateForm.addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
-  if (!form.reportValidity()) return;
-  const fields = new FormData(form);
-  const body = [
-    'First name: ' + fields.get('firstName'),
-    'Last name: ' + fields.get('lastName'),
-    'Email: ' + fields.get('email'),
-    'Contact number: ' + fields.get('phone'),
-    'Service: ' + service.value,
-    '',
-    'Project details:',
-    fields.get('details')
-  ].join('\n');
-  location.href = 'mailto:Eyan@Arlingtonlightandpower.com?subject=' +
-    encodeURIComponent('Estimate request — ' + service.value) +
-    '&body=' + encodeURIComponent(body);
+  if (sendingEstimate || !challengeToken || !form.reportValidity()) return;
+  sendingEstimate = true;
+  estimateSubmit.disabled = true;
+  setEstimateStatus('Sending your request…');
+  const fields = Object.fromEntries(new FormData(form));
+  try {
+    const response = await fetch(form.dataset.endpoint, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({...fields, token: challengeToken})
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error('Unable to submit');
+    form.reset();
+    updatePrep();
+    setEstimateStatus('Thank you! Your estimate request has been sent. We’ll be in touch soon.', 'success');
+  } catch {
+    setEstimateStatus('We couldn’t confirm your request. Your details are still here. Please try again or call 631-263-0792.', 'error');
+  } finally {
+    sendingEstimate = false;
+    challengeToken = '';
+    estimateSubmit.disabled = true;
+    window.turnstile.reset(widgetId);
+  }
 });
