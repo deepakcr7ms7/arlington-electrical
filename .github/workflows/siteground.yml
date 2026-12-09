@@ -1,0 +1,53 @@
+name: Deploy Arlington to SiteGround
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arlington-siteground
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: siteground
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: relative-asset-paths
+          persist-credentials: false
+      - name: Check site files
+        run: |
+          test -s dist/index.html
+          test -d dist/assets
+          node --check dist/assets/card-reveal.js
+      - name: Upload assets and homepage over SFTP
+        env:
+          SG_HOST: ${{ vars.SITEGROUND_HOST }}
+          SG_USER: ${{ vars.SITEGROUND_USER }}
+          SG_WEB_ROOT: ${{ vars.SITEGROUND_WEB_ROOT }}
+          SG_PRIVATE_KEY: ${{ secrets.SITEGROUND_SSH_KEY }}
+          SG_KNOWN_HOSTS: ${{ vars.SITEGROUND_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$SG_HOST" =~ ^[A-Za-z0-9.-]+$ && "$SG_HOST" != -* ]]
+          [[ "$SG_USER" =~ ^[A-Za-z0-9_-]+$ && "$SG_USER" != -* ]]
+          [[ "$SG_WEB_ROOT" =~ ^/[A-Za-z0-9_./-]+/public_html$ && "$SG_WEB_ROOT" != *..* ]]
+          test -n "$SG_PRIVATE_KEY"
+          test -n "$SG_KNOWN_HOSTS"
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          umask 077
+          printf '%s\n' "$SG_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SG_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          sftp -b - -P 18765 -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" "$SG_USER@$SG_HOST" <<EOF
+          cd $SG_WEB_ROOT
+          put -R dist/assets .
+          put dist/index.html index.html
+          EOF
