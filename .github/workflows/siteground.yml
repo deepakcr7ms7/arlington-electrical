@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: relative-asset-paths
+          ref: main
           persist-credentials: false
       - name: Check site files
         run: |
