@@ -524,27 +524,104 @@ for (const button of document.querySelectorAll('[data-estimate]')) {
     service.value = button.dataset.estimate || service.options[0].value;
     updatePrep();
     booking.showModal();
+    prepareEstimate();
   });
 }
 service.addEventListener('change', updatePrep);
 
 
-document.querySelector('#estimate-form').addEventListener('submit', event => {
+const estimateForm = document.querySelector('#estimate-form');
+const estimateSubmit = estimateForm.querySelector('[type="submit"]');
+const estimateStatus = document.querySelector('#estimate-status');
+let widgetId, challengeToken = '', preparingEstimate = false, sendingEstimate = false;
+function setEstimateStatus(message, state = '') {
+  estimateStatus.textContent = message;
+  estimateStatus.dataset.state = state;
+}
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => { script.remove(); reject(new Error('Challenge unavailable')); };
+    document.head.append(script);
+  });
+}
+async function prepareEstimate() {
+  if (!estimateForm.dataset.endpoint || widgetId !== undefined || preparingEstimate) return;
+  preparingEstimate = true;
+  try {
+    const endpoint = new URL(estimateForm.dataset.endpoint);
+    if (endpoint.protocol !== 'https:') throw new Error('Unavailable');
+    const response = await fetch(endpoint, {signal: AbortSignal.timeout(10000)});
+    if (!response.ok) throw new Error('Unavailable');
+    const {siteKey} = await response.json();
+    if (!siteKey) throw new Error('Unavailable');
+    await loadTurnstile();
+    widgetId = window.turnstile.render('#estimate-challenge', {
+      sitekey: siteKey,
+      action: 'estimate',
+      callback(token) {
+        challengeToken = token;
+        estimateSubmit.disabled = sendingEstimate;
+        if (!sendingEstimate && estimateStatus.dataset.state !== 'success' && estimateStatus.dataset.state !== 'error') setEstimateStatus('Ready to send.');
+      },
+      'expired-callback'() {
+        challengeToken = '';
+        estimateSubmit.disabled = true;
+        window.turnstile.reset(widgetId);
+      },
+      'error-callback'() { challengeToken = ''; estimateSubmit.disabled = true; setEstimateStatus('Security check unavailable. Please try again or call us.', 'error'); }
+    });
+  } catch {
+    setEstimateStatus('Online submission is unavailable. Reopen the form to try again, or call or email us using the links below.', 'error');
+  } finally { preparingEstimate = false; }
+}
+
+estimateForm.addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
-  if (!form.reportValidity()) return;
-  const fields = new FormData(form);
-  const body = [
-    'First name: ' + fields.get('firstName'),
-    'Last name: ' + fields.get('lastName'),
-    'Email: ' + fields.get('email'),
-    'Contact number: ' + fields.get('phone'),
-    'Service: ' + service.value,
-    '',
-    'Project details:',
-    fields.get('details')
-  ].join('\n');
-  location.href = 'mailto:Eyan@Arlingtonlightandpower.com?subject=' +
-    encodeURIComponent('Estimate request — ' + service.value) +
-    '&body=' + encodeURIComponent(body);
+  if (sendingEstimate || !form.reportValidity()) return;
+  const fields = Object.fromEntries(new FormData(form));
+  if (!form.dataset.endpoint) {
+    const body = [
+      'First name: ' + fields.firstName,
+      'Last name: ' + fields.lastName,
+      'Email: ' + fields.email,
+      'Contact number: ' + fields.phone,
+      'Service: ' + service.value,
+      '',
+      'Project details:',
+      fields.details
+    ].join('\n');
+    location.href = 'mailto:Eyan@Arlingtonlightandpower.com?subject=' +
+      encodeURIComponent('Estimate request — ' + service.value) +
+      '&body=' + encodeURIComponent(body);
+    return;
+  }
+  if (!challengeToken) return;
+  sendingEstimate = true;
+  estimateSubmit.disabled = true;
+  setEstimateStatus('Sending your request…');
+  try {
+    const response = await fetch(form.dataset.endpoint, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({...fields, token: challengeToken}),
+      signal: AbortSignal.timeout(20000)
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error('Unable to submit');
+    form.reset();
+    updatePrep();
+    setEstimateStatus('Thank you! Your estimate request has been sent. We’ll be in touch soon.', 'success');
+  } catch {
+    setEstimateStatus('We couldn’t confirm your request. Your details are still here. Please try again or call 631-263-0792.', 'error');
+  } finally {
+    sendingEstimate = false;
+    challengeToken = '';
+    estimateSubmit.disabled = true;
+    window.turnstile.reset(widgetId);
+  }
 });
