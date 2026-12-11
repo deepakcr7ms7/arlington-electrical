@@ -1,0 +1,10 @@
+name = "arlington-estimates"
+main = "worker/estimate.mjs"
+compatibility_date = "2026-12-02"
+workers_dev = true
+preview_urls = false
+
+[vars]
+ALLOWED_ORIGINS = "https://arlingtonelectricli.com,https://www.arlingtonelectricli.com"
+TURNSTILE_HOSTNAMES = "arlingtonelectricli.com,www.arlingtonelectricli.com"
+ESTIMATE_EMAIL_FROM = "Arlington Electrical <estimates@notify.arlingtonelectricli.com>"
