@@ -101,6 +101,16 @@ if (!reducedMotion.matches) {
       element.classList.add('is-pending');
       observer.observe(element);
     }
+
+    const spec = document.querySelector('[data-spec-glow]');
+    if (spec) {
+      const specObserver = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        spec.classList.add('is-lit');
+        specObserver.disconnect();
+      }, {threshold: .25});
+      specObserver.observe(spec);
+    }
   }
 }
 
