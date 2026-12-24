@@ -470,13 +470,7 @@ function initWires(root) {
 }
 if (services) initWires(services);
 
-// Hero tagline highlighter + KPI count-up
-const heroHeading = document.querySelector('.hero-heading');
-if (heroHeading) {
-  const runHl = () => { heroHeading.classList.remove('hl-run'); void heroHeading.offsetWidth; heroHeading.classList.add('hl-run'); };
-  setTimeout(runHl, 500);
-  document.querySelector('.light-switch')?.addEventListener('click', () => setTimeout(runHl, 250));
-}
+// Track record count-up and circuit pulse.
 const kpis = document.querySelector('[data-kpis]');
 if (kpis) {
   const pulseToggle = kpis.querySelector('.kpi-pulse-toggle');
