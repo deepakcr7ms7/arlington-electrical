@@ -85,7 +85,7 @@ h2 { font-size: clamp(2rem, 4.2vw, 4.2rem); font-weight: 800; font-stretch: 112%
 .hero-copy { max-width: 62rem; }
 .hero-heading {
   color: #f8f4eb;
-  font-size: clamp(2.4rem, 6.6vw, 7.25rem);
+  font-size: clamp(2.25rem, 6.1vw, 6.75rem);
   font-weight: 800;
   font-stretch: 114%;
   line-height: .96;
@@ -102,7 +102,7 @@ h2 { font-size: clamp(2rem, 4.2vw, 4.2rem); font-weight: 800; font-stretch: 112%
   .hero-heading-accent { transition: color .8s var(--ease), text-shadow .8s var(--ease); }
 }
 @media (max-width: 480px) {
-  .hero-heading { font-size: clamp(1.75rem, 8.6vw, 2.4rem); }
+  .hero-heading { font-size: clamp(1.75rem, 8.2vw, 2.25rem); }
 }
 .hero-description { max-width: 30rem; margin: clamp(14px, 2vw, 24px) 0 clamp(18px, 2.4vw, 30px); color: #e6eef8; font-size: clamp(1.05rem, 1.5vw, 1.35rem); line-height: 1.45; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
