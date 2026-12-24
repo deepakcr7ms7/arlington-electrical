@@ -561,10 +561,16 @@ service.addEventListener('change', updatePrep);
 const estimateForm = document.querySelector('#estimate-form');
 const estimateSubmit = estimateForm.querySelector('[type="submit"]');
 const estimateStatus = document.querySelector('#estimate-status');
+const estimateEndpoint = estimateForm.dataset.endpoint;
 let widgetId, challengeToken = '', preparingEstimate = false, sendingEstimate = false;
 function setEstimateStatus(message, state = '') {
   estimateStatus.textContent = message;
   estimateStatus.dataset.state = state;
+}
+if (!estimateEndpoint && estimateStatus) {
+  estimateSubmit.textContent = 'Prepare estimate email ↗';
+  estimateSubmit.disabled = false;
+  setEstimateStatus('Your email app will open with your details. Send the email there to request an estimate.');
 }
 function loadTurnstile() {
   if (window.turnstile) return Promise.resolve();
@@ -578,10 +584,11 @@ function loadTurnstile() {
   });
 }
 async function prepareEstimate() {
-  if (!estimateForm.dataset.endpoint || widgetId !== undefined || preparingEstimate) return;
+  if (!estimateEndpoint || widgetId !== undefined || preparingEstimate) return;
   preparingEstimate = true;
+  setEstimateStatus('Preparing secure submission…');
   try {
-    const endpoint = new URL(estimateForm.dataset.endpoint);
+    const endpoint = new URL(estimateEndpoint);
     if (endpoint.protocol !== 'https:') throw new Error('Unavailable');
     const response = await fetch(endpoint, {signal: AbortSignal.timeout(10000)});
     if (!response.ok) throw new Error('Unavailable');
@@ -613,7 +620,7 @@ estimateForm.addEventListener('submit', async event => {
   const form = event.currentTarget;
   if (sendingEstimate || !form.reportValidity()) return;
   const fields = Object.fromEntries(new FormData(form));
-  if (!form.dataset.endpoint) {
+  if (!estimateEndpoint) {
     const body = [
       'First name: ' + fields.firstName,
       'Last name: ' + fields.lastName,
@@ -634,7 +641,7 @@ estimateForm.addEventListener('submit', async event => {
   estimateSubmit.disabled = true;
   setEstimateStatus('Sending your request…');
   try {
-    const response = await fetch(form.dataset.endpoint, {
+    const response = await fetch(estimateEndpoint, {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({...fields, token: challengeToken}),
       signal: AbortSignal.timeout(20000)

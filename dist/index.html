@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
   <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.lightsReady)document.documentElement.classList.remove("js")},5000)</script>
   <link rel="stylesheet" href="assets/lighting-scene.css?v=trust-heartbeat-1">
-  <script src="assets/card-reveal.js?v=trust-heartbeat-1" defer></script>
+  <script src="assets/card-reveal.js?v=estimate-fallback-1" defer></script>
 </head>
 <body>
 <a class="skip" href="#services">Skip to services</a>
@@ -445,7 +445,7 @@
     <p class="kicker">Free estimates</p>
     <h2 id="estimate-title">A brighter space starts with a call.</h2>
     <p>Tell us about your project and we’ll get back to you.</p>
-    <form id="estimate-form" data-endpoint="__ESTIMATE_API_URL__">
+    <form id="estimate-form" data-endpoint="">
       <div class="estimate-fields">
         <div><label for="first-name">First name</label><input id="first-name" name="firstName" autocomplete="given-name" required maxlength="80"></div>
         <div><label for="last-name">Last name</label><input id="last-name" name="lastName" autocomplete="family-name" required maxlength="80"></div>
@@ -458,7 +458,7 @@
     <textarea id="project-details" name="details" rows="3" maxlength="4000"></textarea>
     <div id="estimate-challenge"></div>
     <button type="submit" class="pill" disabled>Send estimate request</button>
-    <p id="estimate-status" role="status" aria-live="polite">Preparing secure submission…</p>
+    <p id="estimate-status" role="status" aria-live="polite">Preparing the estimate form…</p>
     <noscript><p>Please call 631-263-0792 to request an estimate.</p></noscript>
     </form>
     <p id="prep">Have a few photos of the space and a short description of the work handy.</p>

@@ -33,7 +33,11 @@ jobs:
           node --input-type=module <<'JS'
           import { readFileSync, writeFileSync } from 'node:fs';
           const value = process.env.ESTIMATE_API_URL?.trim();
-          if (!/^https:\/\/[a-z0-9.-]+\/api\/estimate$/i.test(value ?? '')) {
+          if (!value) {
+            console.log('No estimate API configured. Deploying with email-app submission.');
+            process.exit(0);
+          }
+          if (!/^https:\/\/[a-z0-9.-]+\/api\/estimate$/i.test(value)) {
             throw new Error('Set the siteground environment variable ESTIMATE_API_URL to the HTTPS Worker /api/estimate URL.');
           }
           const origin = 'https://arlingtonelectricli.com';
@@ -44,8 +48,9 @@ jobs:
           }
           const path = 'dist/index.html';
           const html = readFileSync(path, 'utf8');
-          if (!html.includes('__ESTIMATE_API_URL__')) throw new Error('Estimate endpoint placeholder is missing.');
-          writeFileSync(path, html.replace('__ESTIMATE_API_URL__', value));
+          const placeholder = 'id="estimate-form" data-endpoint=""';
+          if (!html.includes(placeholder)) throw new Error('Estimate endpoint placeholder is missing.');
+          writeFileSync(path, html.replace(placeholder, `id="estimate-form" data-endpoint="${value}"`));
           JS
       - name: Upload assets and homepage over SFTP
         env:

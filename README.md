@@ -36,6 +36,8 @@ Serve `dist/` as the web root. The site needs no build command or package instal
 
 SiteGround serves the website. A Cloudflare Worker verifies Turnstile and emails the form fields through Resend. The customer's email is the Reply-To address of the notification.
 
+With `ESTIMATE_API_URL` unset, the SiteGround workflow deploys the form in email-app mode. The form prepares an email to Eyan for the visitor to send. Set the variable when the Worker is ready to accept submissions.
+
 1. In Resend, add and verify the sending domain `notify.arlingtonelectricli.com`. Add the DNS records shown by Resend in the domain's DNS provider. Once verified, create a Sending access API key scoped to that subdomain.
 2. Create a Managed Cloudflare Turnstile widget for `arlingtonelectricli.com` and `www.arlingtonelectricli.com`. Save the site key and secret key.
 3. From the repository root, run `npx wrangler login` and `npx wrangler deploy`. Use `npx wrangler secret put NAME` for each of `RESEND_API_KEY`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, and `ESTIMATE_EMAIL_TO`. Set the recipient to your test inbox for the initial smoke test.
