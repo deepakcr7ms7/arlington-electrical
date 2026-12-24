@@ -469,9 +469,32 @@ if (heroHeading) {
 }
 const kpis = document.querySelector('[data-kpis]');
 if (kpis) {
+  const pulseToggle = kpis.querySelector('.kpi-pulse-toggle');
+  if (pulseToggle) {
+    let pulseVisible = false;
+    let pulsePaused = false;
+
+    function updatePulse() {
+      kpis.classList.toggle('is-pulsing', pulseVisible && !pulsePaused && !reducedMotion.matches);
+      pulseToggle.textContent = pulsePaused ? 'Play pulse' : 'Pause pulse';
+    }
+
+    pulseToggle.hidden = false;
+    pulseToggle.addEventListener('click', () => {
+      pulsePaused = !pulsePaused;
+      updatePulse();
+    });
+    reducedMotion.addEventListener('change', updatePulse);
+    const pulseObserver = new IntersectionObserver(([entry]) => {
+      pulseVisible = entry.isIntersecting;
+      updatePulse();
+    });
+    pulseObserver.observe(kpis);
+  }
+
   const nums = [...kpis.querySelectorAll('[data-count]')];
   nums.forEach(el => { if (el.dataset.since) el.dataset.count = new Date().getFullYear() - +el.dataset.since; });
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = reducedMotion.matches;
   const show = (el, v) => { el.querySelector('[aria-hidden]').textContent = v + el.dataset.suffix; };
   if (reduced) nums.forEach(el => show(el, el.dataset.count));
   else {
