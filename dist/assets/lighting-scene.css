@@ -125,7 +125,13 @@ h2 { font-size: clamp(2rem, 4.2vw, 4.2rem); font-weight: 800; font-stretch: 112%
 .video-toggle.is-playing .pause-icon { display: inline; }
 
 /* Credentials, right under the hero. */
-.spec { padding: clamp(12px, 2vw, 26px) var(--gutter); color: #eef4fb; background: var(--steel-900); }
+.spec {
+  --spec-sweep-duration: 1.3s;
+  --spec-final-delay: 1.95s;
+  padding: clamp(12px, 2vw, 26px) var(--gutter);
+  color: #eef4fb;
+  background: var(--steel-900);
+}
 .spec-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -199,16 +205,29 @@ h2 { font-size: clamp(2rem, 4.2vw, 4.2rem); font-weight: 800; font-stretch: 112%
 .spec-estimates {
   --spec-glow: #cf8134;
   --spec-ambient: .54;
-  --spec-delay: 1.95s;
+  --spec-delay: var(--spec-final-delay);
   --spec-start: 0% 83%;
   --spec-end: 98% 10%;
   --spec-path: polygon(2% 76%, 96% 76%, 96% 15%, 98% 15%, 98% 82%, 2% 82%);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .spec.is-lit .spec-tile::before { animation: spec-glow 1.3s ease-in-out var(--spec-delay); }
+  .spec.is-lit .spec-tile::before {
+    animation: spec-glow var(--spec-sweep-duration) ease-in-out var(--spec-delay) paused;
+  }
+  .spec.is-lit .spec-wire::after {
+    animation: spec-heartbeat 4.4s ease-in-out calc(var(--spec-final-delay) + var(--spec-sweep-duration)) infinite paused;
+  }
+  .spec.is-in-view:not(.is-motion-paused) .spec-tile::before,
+  .spec.is-in-view:not(.is-motion-paused) .spec-wire::after { animation-play-state: running; }
 }
 @keyframes spec-glow {
   50% { opacity: .84; }
+}
+@keyframes spec-heartbeat {
+  0%, 23%, 100% { color: #f5b675; filter: none; }
+  5% { color: #fff0cb; filter: drop-shadow(0 0 5px #ffb83d99); }
+  10% { color: #f8c287; filter: drop-shadow(0 0 2px #ffb83d44); }
+  15% { color: #ffdda4; filter: drop-shadow(0 0 4px #ffb83d77); }
 }
 
 /* Work */

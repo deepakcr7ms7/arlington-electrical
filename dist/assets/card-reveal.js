@@ -1,5 +1,6 @@
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const hero = document.querySelector('.hero');
+const spec = document.querySelector('[data-spec-glow]');
 const video = hero.querySelector('video');
 const videoToggle = hero.querySelector('.video-toggle');
 window.lightsReady = true;
@@ -102,12 +103,11 @@ if (!reducedMotion.matches) {
       observer.observe(element);
     }
 
-    const spec = document.querySelector('[data-spec-glow]');
     if (spec) {
       const specObserver = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting) return;
-        spec.classList.add('is-lit');
-        specObserver.disconnect();
+        const visible = entry.intersectionRatio >= .25;
+        spec.classList.toggle('is-in-view', visible);
+        if (visible) spec.classList.add('is-lit');
       }, {threshold: .25});
       specObserver.observe(spec);
     }
@@ -480,6 +480,7 @@ if (kpis) {
 
     function updatePulse() {
       kpis.classList.toggle('is-pulsing', pulseVisible && !pulsePaused && !reducedMotion.matches);
+      spec?.classList.toggle('is-motion-paused', pulsePaused);
       pulseToggle.textContent = pulsePaused ? 'Play pulse' : 'Pause pulse';
     }
 
