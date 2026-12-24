@@ -25,6 +25,28 @@ jobs:
           test -s dist/index.html
           test -d dist/assets
           node --check dist/assets/card-reveal.js
+          node --test worker/estimate.test.mjs
+      - name: Configure and check estimate endpoint
+        env:
+          ESTIMATE_API_URL: ${{ vars.ESTIMATE_API_URL }}
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const value = process.env.ESTIMATE_API_URL?.trim();
+          if (!/^https:\/\/[a-z0-9.-]+\/api\/estimate$/i.test(value ?? '')) {
+            throw new Error('Set the siteground environment variable ESTIMATE_API_URL to the HTTPS Worker /api/estimate URL.');
+          }
+          const origin = 'https://arlingtonelectricli.com';
+          const response = await fetch(value, {headers: {Origin: origin}, signal: AbortSignal.timeout(10000)});
+          if (!response.ok || response.headers.get('Access-Control-Allow-Origin') !== origin ||
+              !(await response.json()).siteKey) {
+            throw new Error('The estimate Worker is unavailable or is missing its SiteGround origin or email settings.');
+          }
+          const path = 'dist/index.html';
+          const html = readFileSync(path, 'utf8');
+          if (!html.includes('__ESTIMATE_API_URL__')) throw new Error('Estimate endpoint placeholder is missing.');
+          writeFileSync(path, html.replace('__ESTIMATE_API_URL__', value));
+          JS
       - name: Upload assets and homepage over SFTP
         env:
           SG_HOST: ${{ vars.SITEGROUND_HOST }}
